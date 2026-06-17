@@ -31,10 +31,13 @@ class Settings:
             # 开发环境：允许所有来源
             return ["*"]
     
+    # 基础目录
+    BASE_DIR: str = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    
     # 文件路径
-    GENERATED_DIR: str = os.getenv("GENERATED_DIR", "/app/generated")
-    FONTS_DIR: str = os.getenv("FONTS_DIR", "/app/fonts")
-    TEMPLATES_DIR: str = os.getenv("TEMPLATES_DIR", "/app/templates")
+    GENERATED_DIR: str = os.getenv("GENERATED_DIR", os.path.join(BASE_DIR, "data", "generated"))
+    FONTS_DIR: str = os.getenv("FONTS_DIR", os.path.join(BASE_DIR, "data", "fonts"))
+    TEMPLATES_DIR: str = os.getenv("TEMPLATES_DIR", os.path.join(BASE_DIR, "data", "templates"))
     
     # PDF 配置
     MAX_PDF_PAGES: int = 100

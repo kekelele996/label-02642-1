@@ -14,12 +14,16 @@ services:
     volumes:
       - pdf-output:/app/generated
       - font-cache:/app/fonts
+      - template-data:/app/templates
     environment:
       - PYTHONUNBUFFERED=1
       - DEBUG=false
       - ENVIRONMENT=production
       - LOG_LEVEL=INFO
       - CORS_ORIGINS=http://localhost:8081,http://127.0.0.1:8081
+      - GENERATED_DIR=/app/generated
+      - FONTS_DIR=/app/fonts
+      - TEMPLATES_DIR=/app/templates
     networks:
       - pdf-network
     restart: unless-stopped
@@ -56,6 +60,8 @@ volumes:
   pdf-output:
     driver: local
   font-cache:
+    driver: local
+  template-data:
     driver: local
 
 # Networks
