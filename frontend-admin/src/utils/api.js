@@ -33,6 +33,20 @@ export const api = {
   },
 
   /**
+   * 创建自定义模板
+   */
+  async createTemplate(data) {
+    return client.post('/templates', data)
+  },
+
+  /**
+   * 删除自定义模板
+   */
+  async deleteTemplate(id) {
+    return client.delete(`/templates/${id}`)
+  },
+
+  /**
    * 校验XML
    */
   async validate(xmlContent) {
