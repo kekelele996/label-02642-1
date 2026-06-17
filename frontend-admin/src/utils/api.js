@@ -18,30 +18,26 @@ client.interceptors.response.use(
 )
 
 export const api = {
-  /**
-   * 获取模板列表
-   */
   async getTemplates() {
     return client.get('/templates')
   },
 
-  /**
-   * 获取模板详情
-   */
   async getTemplate(id) {
     return client.get(`/templates/${id}`)
   },
 
-  /**
-   * 校验XML
-   */
+  async saveTemplate(name, description, xmlContent) {
+    return client.post('/templates', { name, description, xml_content: xmlContent })
+  },
+
+  async deleteTemplate(id) {
+    return client.delete(`/templates/${id}`)
+  },
+
   async validate(xmlContent) {
     return client.post('/validate', { xml_content: xmlContent })
   },
 
-  /**
-   * 生成PDF
-   */
   async generate(xmlContent, data = {}) {
     const response = await axios.post('/api/generate', {
       xml_content: xmlContent,

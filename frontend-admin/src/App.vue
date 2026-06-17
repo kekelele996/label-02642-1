@@ -40,11 +40,18 @@
       <aside class="w-[260px] side-panel flex flex-col overflow-hidden">
         <!-- Templates Section -->
         <div class="p-lg border-b border-line-divider">
-          <div class="panel-title flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
-            </svg>
-            Templates
+          <div class="panel-title flex items-center justify-between">
+            <span class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+              </svg>
+              Templates
+            </span>
+            <button @click="openSaveDialog" class="save-template-btn" title="保存为模板">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4" />
+              </svg>
+            </button>
           </div>
           <div class="space-y-1.5">
             <button
@@ -54,7 +61,22 @@
               class="template-card"
               :class="{ 'selected': currentTemplate === template.id }"
             >
-              <div class="card-title">{{ template.name }}</div>
+              <div class="flex items-center justify-between">
+                <div class="card-title">{{ template.name }}</div>
+                <div class="flex items-center gap-1">
+                  <span v-if="template.is_custom" class="custom-badge">自定义</span>
+                  <button
+                    v-if="template.is_custom"
+                    @click.stop="deleteCustomTemplate(template.id)"
+                    class="delete-btn"
+                    title="删除模板"
+                  >
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
               <div class="card-desc">{{ template.description }}</div>
             </button>
           </div>
@@ -155,6 +177,35 @@
       </div>
     </footer>
 
+    <!-- Save Template Dialog -->
+    <Transition name="dialog">
+      <div v-if="showSaveDialog" class="dialog-overlay" @click.self="showSaveDialog = false">
+        <div class="dialog-box">
+          <div class="dialog-title">保存为模板</div>
+          <div class="dialog-body">
+            <label class="dialog-label">模板名称 <span class="text-status-error">*</span></label>
+            <input
+              v-model="newTemplateName"
+              class="input-field"
+              placeholder="输入模板名称"
+              @keyup.enter="saveAsTemplate"
+            />
+            <label class="dialog-label mt-3">模板描述</label>
+            <input
+              v-model="newTemplateDesc"
+              class="input-field"
+              placeholder="输入模板描述（可选）"
+              @keyup.enter="saveAsTemplate"
+            />
+          </div>
+          <div class="dialog-footer">
+            <button @click="showSaveDialog = false" class="btn-secondary text-tiny">取消</button>
+            <button @click="saveAsTemplate" class="btn-primary text-tiny">保存</button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
     <!-- Toast Message -->
     <Transition name="toast">
       <div 
@@ -186,7 +237,6 @@ import { ref, onMounted } from 'vue'
 import XmlEditor from './components/XmlEditor.vue'
 import { api } from './utils/api'
 
-// State
 const xmlContent = ref('')
 const jsonData = ref('{}')
 const templates = ref([])
@@ -196,13 +246,16 @@ const loading = ref(false)
 const validationStatus = ref('')
 const xmlEditorRef = ref(null)
 
+const showSaveDialog = ref(false)
+const newTemplateName = ref('')
+const newTemplateDesc = ref('')
+
 const toast = ref({
   show: false,
   message: '',
   type: 'info'
 })
 
-// Methods
 const showToast = (message, type = 'info') => {
   toast.value = { show: true, message, type }
   setTimeout(() => {
@@ -217,11 +270,11 @@ const loadTemplates = async () => {
   } catch (error) {
     console.error('Failed to load templates:', error)
     templates.value = [
-      { id: 'simple-report', name: '简单报告', description: '基础的报告模板' },
-      { id: 'invoice', name: '发票模板', description: '带表格的发票模板' },
-      { id: 'contract', name: '合同模板', description: '标准合同文档模板' },
-      { id: 'resume', name: '简历模板', description: '个人简历模板' },
-      { id: 'blank', name: '空白模板', description: '空白PDF模板' },
+      { id: 'simple-report', name: '简单报告', description: '基础的报告模板', is_custom: false },
+      { id: 'invoice', name: '发票模板', description: '带表格的发票模板', is_custom: false },
+      { id: 'contract', name: '合同模板', description: '标准合同文档模板', is_custom: false },
+      { id: 'resume', name: '简历模板', description: '个人简历模板', is_custom: false },
+      { id: 'blank', name: '空白模板', description: '空白PDF模板', is_custom: false },
     ]
   }
 }
@@ -261,6 +314,46 @@ const getDefaultXml = (templateId) => {
 </pdf>`
   }
   return defaults[templateId] || defaults['blank']
+}
+
+const openSaveDialog = () => {
+  if (!xmlContent.value.trim()) {
+    showToast('请先输入 XML 内容', 'error')
+    return
+  }
+  newTemplateName.value = ''
+  newTemplateDesc.value = ''
+  showSaveDialog.value = true
+}
+
+const saveAsTemplate = async () => {
+  const name = newTemplateName.value.trim()
+  if (!name) {
+    showToast('请输入模板名称', 'error')
+    return
+  }
+  try {
+    const tpl = await api.saveTemplate(name, newTemplateDesc.value.trim(), xmlContent.value)
+    showSaveDialog.value = false
+    currentTemplate.value = tpl.id
+    await loadTemplates()
+    showToast(`模板 "${name}" 已保存`, 'success')
+  } catch (error) {
+    showToast(error.message || '保存模板失败', 'error')
+  }
+}
+
+const deleteCustomTemplate = async (templateId) => {
+  try {
+    await api.deleteTemplate(templateId)
+    if (currentTemplate.value === templateId) {
+      currentTemplate.value = ''
+    }
+    await loadTemplates()
+    showToast('模板已删除', 'info')
+  } catch (error) {
+    showToast(error.message || '删除模板失败', 'error')
+  }
 }
 
 const validateXml = async () => {
@@ -322,7 +415,6 @@ const onXmlChange = () => {
   validationStatus.value = ''
 }
 
-// Lifecycle
 onMounted(() => {
   loadTemplates()
   loadTemplate('simple-report')
@@ -338,5 +430,103 @@ onMounted(() => {
 .toast-leave-to {
   opacity: 0;
   transform: translateY(10px);
+}
+
+.dialog-enter-active,
+.dialog-leave-active {
+  transition: all 0.15s ease-out;
+}
+.dialog-enter-from,
+.dialog-leave-to {
+  opacity: 0;
+}
+.dialog-enter-from .dialog-box,
+.dialog-leave-to .dialog-box {
+  transform: scale(0.95);
+}
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.dialog-box {
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  width: 360px;
+  overflow: hidden;
+}
+
+.dialog-title {
+  padding: 16px 20px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333333;
+}
+
+.dialog-body {
+  padding: 16px 20px;
+}
+
+.dialog-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6B7280;
+  margin-bottom: 6px;
+}
+
+.dialog-footer {
+  padding: 12px 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid #E5E7EB;
+}
+
+.save-template-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  color: #6B7280;
+  transition: all 0.15s;
+}
+.save-template-btn:hover {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563EB;
+}
+
+.custom-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: #2563EB;
+  background: #EFF6FF;
+  padding: 1px 5px;
+  border-radius: 3px;
+  line-height: 1.4;
+}
+
+.delete-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  color: #9CA3AF;
+  transition: all 0.15s;
+}
+.delete-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #EF4444;
 }
 </style>

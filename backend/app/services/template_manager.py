@@ -1,18 +1,25 @@
 """
 Template Manager Service
-管理PDF模板
+管理PDF模板（预置 + 自定义）
 """
+import json
+import os
+import time
 from typing import Dict, List, Optional
+
+from app.core.config import settings
 
 
 class TemplateManager:
     """模板管理器"""
-    
+
+    CUSTOM_TEMPLATES_FILE = "custom_templates.json"
+
     def __init__(self):
-        self.templates = self._init_templates()
-    
-    def _init_templates(self) -> Dict:
-        """初始化预置模板"""
+        self.preset_templates = self._init_preset_templates()
+        self.custom_templates: Dict = self._load_custom_templates()
+
+    def _init_preset_templates(self) -> Dict:
         return {
             'simple-report': {
                 'id': 'simple-report',
@@ -44,16 +51,16 @@ class TemplateManager:
   <page size="A4" orientation="portrait" margin="1.5cm">
     <title level="1" align="center">发票</title>
     <spacer height="20"/>
-    
+
     <paragraph font-size="11" align="right">
       发票编号: {invoice_no}
     </paragraph>
     <paragraph font-size="11" align="right">
       日期: {date}
     </paragraph>
-    
+
     <spacer height="20"/>
-    
+
     <table border="1" header-rows="1" header-background="#4A90A4">
       <row>
         <cell align="center">项目</cell>
@@ -80,7 +87,7 @@ class TemplateManager:
         <cell align="right">350.00</cell>
       </row>
     </table>
-    
+
     <spacer height="30"/>
     <paragraph font-size="10" color="#666666" align="center">
       感谢您的惠顾！
@@ -98,39 +105,39 @@ class TemplateManager:
   <page size="A4" orientation="portrait" margin="2.5cm">
     <title level="1" align="center">合作协议</title>
     <spacer height="30"/>
-    
+
     <paragraph font-size="12" line-height="2" indent="24">
       甲方：{party_a}
     </paragraph>
     <paragraph font-size="12" line-height="2" indent="24">
       乙方：{party_b}
     </paragraph>
-    
+
     <spacer height="20"/>
-    
+
     <title level="2">第一条 合作内容</title>
     <paragraph font-size="12" line-height="1.8" indent="24">
       经甲乙双方友好协商，就以下事项达成一致意见，并签订本协议。
     </paragraph>
-    
+
     <spacer height="12"/>
-    
+
     <title level="2">第二条 合作期限</title>
     <paragraph font-size="12" line-height="1.8" indent="24">
       本协议有效期为自签订之日起一年。
     </paragraph>
-    
+
     <spacer height="12"/>
-    
+
     <title level="2">第三条 双方权利与义务</title>
     <list type="ordered" font-size="12" indent="24">
       <item>甲方应按时支付合作费用</item>
       <item>乙方应按约定提供服务</item>
       <item>双方应保守商业秘密</item>
     </list>
-    
+
     <spacer height="40"/>
-    
+
     <table border="0">
       <row>
         <cell>甲方签字：____________</cell>
@@ -156,10 +163,10 @@ class TemplateManager:
     <paragraph font-size="11" align="center" color="#7F8C8D">
       {phone} | {email} | {location}
     </paragraph>
-    
+
     <spacer height="20"/>
     <line color="#3498DB" thickness="2"/>
-    
+
     <title level="2" color="#2C3E50">教育背景</title>
     <paragraph font-size="12" line-height="1.6">
       {university} - {major}
@@ -167,9 +174,9 @@ class TemplateManager:
     <paragraph font-size="11" color="#7F8C8D">
       {edu_period}
     </paragraph>
-    
+
     <spacer height="15"/>
-    
+
     <title level="2" color="#2C3E50">工作经历</title>
     <paragraph font-size="12" line-height="1.6" font-weight="bold">
       {company} - {position}
@@ -182,9 +189,9 @@ class TemplateManager:
       <item>参与系统架构设计</item>
       <item>带领团队完成项目交付</item>
     </list>
-    
+
     <spacer height="15"/>
-    
+
     <title level="2" color="#2C3E50">技能特长</title>
     <paragraph font-size="12" line-height="1.6">
       编程语言：Python, JavaScript, Java
@@ -210,19 +217,67 @@ class TemplateManager:
 </pdf>'''
             },
         }
-    
+
+    def _get_custom_file_path(self) -> str:
+        return os.path.join(settings.TEMPLATES_DIR, self.CUSTOM_TEMPLATES_FILE)
+
+    def _load_custom_templates(self) -> Dict:
+        path = self._get_custom_file_path()
+        if os.path.exists(path):
+            try:
+                with open(path, 'r', encoding='utf-8') as f:
+                    return json.load(f)
+            except (json.JSONDecodeError, IOError):
+                pass
+        return {}
+
+    def _persist_custom_templates(self):
+        path = self._get_custom_file_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(self.custom_templates, f, ensure_ascii=False, indent=2)
+
     def list_templates(self) -> List[Dict]:
-        """获取模板列表"""
-        return [
-            {
+        result = []
+        for t in self.preset_templates.values():
+            result.append({
                 'id': t['id'],
                 'name': t['name'],
                 'description': t['description'],
                 'category': t['category'],
-            }
-            for t in self.templates.values()
-        ]
-    
+                'is_custom': False,
+            })
+        for t in self.custom_templates.values():
+            result.append({
+                'id': t['id'],
+                'name': t['name'],
+                'description': t.get('description', ''),
+                'category': t.get('category', '自定义'),
+                'is_custom': True,
+            })
+        return result
+
     def get_template(self, template_id: str) -> Optional[Dict]:
-        """获取模板详情"""
-        return self.templates.get(template_id)
+        if template_id in self.preset_templates:
+            return self.preset_templates[template_id]
+        return self.custom_templates.get(template_id)
+
+    def save_template(self, name: str, description: str, xml_content: str) -> Dict:
+        template_id = f"custom-{int(time.time() * 1000)}"
+        tpl = {
+            'id': template_id,
+            'name': name,
+            'description': description or '自定义模板',
+            'category': '自定义',
+            'xml_content': xml_content,
+        }
+        self.custom_templates[template_id] = tpl
+        self._persist_custom_templates()
+        return tpl
+
+    def delete_template(self, template_id: str) -> bool:
+        if template_id not in self.custom_templates:
+            return False
+        del self.custom_templates[template_id]
+        self._persist_custom_templates()
+        return True
