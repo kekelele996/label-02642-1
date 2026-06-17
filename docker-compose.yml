@@ -14,6 +14,7 @@ services:
     volumes:
       - pdf-output:/app/generated
       - font-cache:/app/fonts
+      - template-data:/app/templates
     environment:
       - PYTHONUNBUFFERED=1
       - DEBUG=false
@@ -56,6 +57,8 @@ volumes:
   pdf-output:
     driver: local
   font-cache:
+    driver: local
+  template-data:
     driver: local
 
 # Networks

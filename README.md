@@ -46,6 +46,7 @@ PDF XML Generator 是一个基于XML配置的PDF文档生成工具，用户通�
 - **数据绑定**：支持JSON数据源与XML模板结合
 - **实时预览**：Web界面即时预览PDF效果
 - **模板库**：内置5个预置模板快速开始
+- **自定义模板**：支持将当前XML保存为自定义模板，持久化存储，刷新不丢失
 
 ### XML配置示例
 
@@ -133,13 +134,140 @@ PDF XML Generator 是一个基于XML配置的PDF文档生成工具，用户通�
 |------|------|------|
 | `/api/generate` | POST | 根据XML生成PDF |
 | `/api/validate` | POST | 校验XML格式 |
-| `/api/templates` | GET | 获取模板列表 |
+| `/api/templates` | GET | 获取模板列表（含预置和自定义） |
+| `/api/templates` | POST | 保存/更新自定义模板 |
 | `/api/templates/{id}` | GET | 获取模板详情 |
+| `/api/templates/{id}` | DELETE | 删除自定义模板 |
 | `/health` | GET | 健康检查 |
 
 ---
 
-## 9. 支持的XML元素
+## 9. 自定义模板
+
+### 9.1 功能说明
+
+模板库包含两类模板：
+
+- **预置模板（builtin）**：系统内置的5个模板，不可修改和删除
+- **自定义模板（custom）**：用户自己保存的模板，可以随时删除
+
+自定义模板支持：
+- 将当前编辑的 XML 保存为新模板
+- 与预置模板一起在左侧模板列表展示
+- 持久化存储，页面刷新或服务重启后不丢失
+
+### 9.2 保存自定义模板
+
+**操作步骤：**
+
+1. 在 XML 编辑器中编辑好模板内容
+2. 点击顶部工具栏的 **"保存为模板"** 按钮
+3. 在弹窗中填写模板信息：
+   - **模板名称**（必填）：模板的显示名称
+   - **模板分类**（可选，默认"自定义"）：用于归类模板
+   - **模板描述**（可选）：模板的简要说明
+4. 点击 **"保存"** 按钮
+
+保存成功后，新模板会自动出现在左侧模板列表中，并带有"自定义"标签标识。
+
+**API 调用示例：**
+
+```bash
+curl -X POST http://localhost:8000/api/templates \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "我的报告模板",
+    "description": "自定义的报告模板",
+    "category": "自定义",
+    "xml_content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<pdf>...</pdf>"
+  }'
+```
+
+**响应示例：**
+
+```json
+{
+  "id": "custom-a1b2c3d4",
+  "name": "我的报告模板",
+  "description": "自定义的报告模板",
+  "category": "自定义",
+  "type": "custom",
+  "xml_content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<pdf>...</pdf>"
+}
+```
+
+### 9.3 删除自定义模板
+
+**操作步骤：**
+
+1. 在左侧模板列表中找到要删除的自定义模板
+2. 点击模板卡片右侧的 **删除图标**（垃圾桶图标）
+3. 在确认弹窗中点击 **"确定"**
+
+> 注意：预置模板不可删除，因此不会显示删除按钮。
+
+**API 调用示例：**
+
+```bash
+curl -X DELETE http://localhost:8000/api/templates/custom-a1b2c3d4
+```
+
+**响应示例：**
+
+```json
+{
+  "success": true,
+  "message": "模板删除成功"
+}
+```
+
+### 9.4 持久化机制
+
+自定义模板通过以下方式保证数据持久化：
+
+**存储方式：**
+- 自定义模板以 JSON 文件形式存储在后端容器的 `/app/templates/custom_templates.json`
+- 文件路径由配置项 `TEMPLATES_DIR` 控制，默认为 `/app/templates`
+
+**Docker 部署：**
+- `docker-compose.yml` 中配置了 `template-data` volume，挂载到 `/app/templates` 目录
+- 容器重启或重新构建后，自定义模板数据不会丢失
+- 相关 volume 配置：
+  ```yaml
+  volumes:
+    - template-data:/app/templates
+  
+  volumes:
+    template-data:
+      driver: local
+  ```
+
+**数据结构：**
+
+```json
+{
+  "custom-a1b2c3d4": {
+    "id": "custom-a1b2c3d4",
+    "name": "模板名称",
+    "description": "模板描述",
+    "category": "自定义",
+    "xml_content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<pdf>...</pdf>"
+  }
+}
+```
+
+### 9.5 模板列表接口说明
+
+`GET /api/templates` 返回的模板列表中，每个模板包含 `type` 字段：
+
+- `builtin`：预置模板
+- `custom`：自定义模板
+
+前端根据 `type` 字段展示不同的标签和操作按钮。
+
+---
+
+## 10. 支持的XML元素
 
 | 元素 | 说明 | 属性 |
 |------|------|------|
@@ -160,7 +288,7 @@ PDF XML Generator 是一个基于XML配置的PDF文档生成工具，用户通�
 
 ---
 
-## 10. 冲突解决日志
+## 11. 冲突解决日志
 
 | 冲突点 | AI分析 | 用户决策 |
 |--------|--------|----------|

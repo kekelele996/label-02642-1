@@ -33,6 +33,26 @@ export const api = {
   },
 
   /**
+   * 保存自定义模板
+   */
+  async saveTemplate(params) {
+    return client.post('/templates', {
+      name: params.name,
+      description: params.description || '',
+      category: params.category || '自定义',
+      xml_content: params.xml_content,
+      template_id: params.template_id || undefined,
+    })
+  },
+
+  /**
+   * 删除自定义模板
+   */
+  async deleteTemplate(id) {
+    return client.delete(`/templates/${id}`)
+  },
+
+  /**
    * 校验XML
    */
   async validate(xmlContent) {
