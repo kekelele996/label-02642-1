@@ -1,0 +1,220 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   PDF XML Generator - 专业排版风格 (Adobe Style)
+   ============================================ */
+
+/* 基础重置 */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "Monaco", "Inconsolata", "Fira Code", "Source Code Pro", monospace;
+  
+  /* 色彩变量 */
+  --color-ui-bg: #E5E5E5;
+  --color-panel-bg: #F3F4F6;
+  --color-editor-bg: #FFFFFF;
+  --color-dark-bg: #3C3C3C;
+  --color-accent: #2563EB;
+  --color-text-primary: #333333;
+  --color-text-secondary: #6B7280;
+  --color-line-divider: #D1D5DB;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #333333;
+  background-color: #E5E5E5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 滚动条 - 专业中性风格 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #E5E5E5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #B0B0B0;
+  border-radius: 0;
+  border: 2px solid #E5E5E5;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #999999;
+}
+
+::-webkit-scrollbar-corner {
+  background: #E5E5E5;
+}
+
+/* 面板标题 - Adobe 风格 */
+.panel-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+
+/* 按钮样式 */
+.btn-primary {
+  @apply px-4 py-2 bg-accent text-white rounded font-medium text-body;
+  @apply hover:bg-accent-hover transition-colors;
+  @apply focus:outline-none focus:ring-2 focus:ring-accent/30;
+}
+
+.btn-secondary {
+  @apply px-4 py-2 bg-neutral-ui text-text-primary rounded font-medium text-body;
+  @apply border border-line-divider;
+  @apply hover:bg-line-divider transition-colors;
+  @apply focus:outline-none focus:ring-2 focus:ring-accent/30;
+}
+
+.btn-toolbar {
+  @apply p-2 text-text-disabled rounded;
+  @apply hover:bg-white/10 hover:text-white transition-colors;
+  @apply focus:outline-none;
+}
+
+.btn-toolbar.active {
+  @apply text-accent bg-white/10;
+}
+
+/* 输入框 */
+.input-field {
+  @apply w-full px-3 py-2 bg-white border border-line-divider rounded;
+  @apply text-text-primary text-body;
+  @apply focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
+  @apply placeholder:text-text-disabled;
+}
+
+/* 模板卡片 */
+.template-card {
+  @apply w-full text-left px-3 py-2.5 bg-white border border-line-indent rounded;
+  @apply hover:border-accent hover:bg-accent-bg transition-all cursor-pointer;
+}
+
+.template-card.selected {
+  @apply border-accent bg-accent-bg;
+}
+
+.template-card .card-title {
+  @apply text-body font-medium text-text-primary;
+}
+
+.template-card .card-desc {
+  @apply text-helper text-text-secondary mt-0.5;
+}
+
+/* PDF 预览区 - 棋盘格背景 */
+.preview-area {
+  background-color: #E5E5E5;
+  background-image: 
+    linear-gradient(45deg, #D1D5DB 25%, transparent 25%),
+    linear-gradient(-45deg, #D1D5DB 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #D1D5DB 75%),
+    linear-gradient(-45deg, transparent 75%, #D1D5DB 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+
+/* 纸张效果 */
+.paper-shadow {
+  box-shadow: 
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* 分割线 */
+.divider {
+  @apply border-line-divider;
+}
+
+/* 状态条 */
+.status-bar {
+  @apply h-6 bg-neutral-dark text-text-inverse text-tiny px-4 flex items-center;
+}
+
+/* 工具栏 */
+.toolbar {
+  @apply h-12 bg-neutral-dark shadow-toolbar flex items-center px-4;
+}
+
+/* 侧边面板 */
+.side-panel {
+  @apply bg-neutral-panel border-r border-line-divider;
+}
+
+/* 编辑器头部 */
+.editor-header {
+  @apply h-7 bg-neutral-ui text-text-secondary text-tiny px-4 flex items-center justify-between;
+  @apply border-b border-line-divider;
+}
+
+/* Toast 通知 */
+.toast {
+  @apply px-4 py-3 rounded shadow-lg text-white flex items-center gap-2 text-body;
+}
+
+.toast-success {
+  @apply bg-status-success;
+}
+
+.toast-error {
+  @apply bg-status-error;
+}
+
+.toast-info {
+  @apply bg-accent;
+}
+
+/* 动画 */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* 验证状态标签 */
+.validation-badge {
+  @apply text-tiny font-medium px-2 py-0.5 rounded;
+}
+
+.validation-badge.valid {
+  @apply bg-status-success/10 text-status-success;
+}
+
+.validation-badge.invalid {
+  @apply bg-status-error/10 text-status-error;
+}
+
+/* 图标按钮 */
+.icon-btn {
+  @apply w-8 h-8 flex items-center justify-center rounded;
+  @apply text-text-secondary hover:text-text-primary hover:bg-line-indent;
+  @apply transition-colors;
+}
+
+/* Monaco Editor 容器 */
+.monaco-container {
+  width: 100%;
+  height: 100%;
+}
+
+/* 禁用状态 */
+.disabled {
+  @apply opacity-50 cursor-not-allowed pointer-events-none;
+}
