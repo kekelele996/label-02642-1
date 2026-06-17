@@ -2,23 +2,29 @@
 Template Manager Service
 管理PDF模板
 """
+import json
+import os
+import uuid
 from typing import Dict, List, Optional
+from app.core.config import settings
 
 
 class TemplateManager:
     """模板管理器"""
     
     def __init__(self):
-        self.templates = self._init_templates()
+        self._builtin_templates = self._init_builtin_templates()
+        self._custom_templates = self._load_custom_templates()
     
-    def _init_templates(self) -> Dict:
+    def _init_builtin_templates(self) -> Dict:
         """初始化预置模板"""
-        return {
+        templates = {
             'simple-report': {
                 'id': 'simple-report',
                 'name': '简单报告',
                 'description': '基础的报告模板，包含标题和段落',
                 'category': '报告',
+                'type': 'builtin',
                 'xml_content': '''<?xml version="1.0" encoding="UTF-8"?>
 <pdf>
   <page size="A4" orientation="portrait" margin="2cm">
@@ -39,6 +45,7 @@ class TemplateManager:
                 'name': '发票模板',
                 'description': '带表格的发票模板',
                 'category': '商务',
+                'type': 'builtin',
                 'xml_content': '''<?xml version="1.0" encoding="UTF-8"?>
 <pdf>
   <page size="A4" orientation="portrait" margin="1.5cm">
@@ -93,6 +100,7 @@ class TemplateManager:
                 'name': '合同模板',
                 'description': '标准合同文档模板',
                 'category': '法律',
+                'type': 'builtin',
                 'xml_content': '''<?xml version="1.0" encoding="UTF-8"?>
 <pdf>
   <page size="A4" orientation="portrait" margin="2.5cm">
@@ -149,6 +157,7 @@ class TemplateManager:
                 'name': '简历模板',
                 'description': '个人简历模板',
                 'category': '个人',
+                'type': 'builtin',
                 'xml_content': '''<?xml version="1.0" encoding="UTF-8"?>
 <pdf>
   <page size="A4" orientation="portrait" margin="2cm">
@@ -200,6 +209,7 @@ class TemplateManager:
                 'name': '空白模板',
                 'description': '空白PDF模板，自由编辑',
                 'category': '基础',
+                'type': 'builtin',
                 'xml_content': '''<?xml version="1.0" encoding="UTF-8"?>
 <pdf>
   <page size="A4" orientation="portrait" margin="2cm">
@@ -210,19 +220,116 @@ class TemplateManager:
 </pdf>'''
             },
         }
+        return templates
+    
+    def _get_custom_templates_path(self) -> str:
+        """获取自定义模板存储文件路径"""
+        return os.path.join(settings.TEMPLATES_DIR, 'custom_templates.json')
+    
+    def _load_custom_templates(self) -> Dict:
+        """从文件加载自定义模板"""
+        path = self._get_custom_templates_path()
+        if not os.path.exists(path):
+            return {}
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            for t in data.values():
+                t['type'] = 'custom'
+            return data
+        except (json.JSONDecodeError, IOError):
+            return {}
+    
+    def _save_custom_templates(self) -> None:
+        """保存自定义模板到文件"""
+        path = self._get_custom_templates_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        data = {
+            k: {
+                'id': v['id'],
+                'name': v['name'],
+                'description': v['description'],
+                'category': v['category'],
+                'xml_content': v['xml_content'],
+            }
+            for k, v in self._custom_templates.items()
+        }
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    
+    def _get_all_templates(self) -> Dict:
+        """获取所有模板（预置 + 自定义）"""
+        return {**self._builtin_templates, **self._custom_templates}
     
     def list_templates(self) -> List[Dict]:
         """获取模板列表"""
+        all_templates = self._get_all_templates()
         return [
             {
                 'id': t['id'],
                 'name': t['name'],
                 'description': t['description'],
                 'category': t['category'],
+                'type': t['type'],
             }
-            for t in self.templates.values()
+            for t in all_templates.values()
         ]
     
     def get_template(self, template_id: str) -> Optional[Dict]:
         """获取模板详情"""
-        return self.templates.get(template_id)
+        return self._get_all_templates().get(template_id)
+    
+    def save_custom_template(self, name: str, description: str, category: str, xml_content: str, template_id: Optional[str] = None) -> Dict:
+        """保存自定义模板
+        
+        Args:
+            name: 模板名称
+            description: 模板描述
+            category: 模板分类
+            xml_content: XML内容
+            template_id: 模板ID（更新时使用，新建时自动生成）
+            
+        Returns:
+            保存后的模板信息
+        """
+        if template_id and template_id in self._builtin_templates:
+            raise ValueError("不能修改预置模板")
+        
+        if template_id and template_id not in self._custom_templates:
+            raise ValueError("模板不存在")
+        
+        if not template_id:
+            template_id = f"custom-{uuid.uuid4().hex[:8]}"
+        
+        template = {
+            'id': template_id,
+            'name': name,
+            'description': description,
+            'category': category,
+            'type': 'custom',
+            'xml_content': xml_content,
+        }
+        
+        self._custom_templates[template_id] = template
+        self._save_custom_templates()
+        
+        return template
+    
+    def delete_custom_template(self, template_id: str) -> bool:
+        """删除自定义模板
+        
+        Args:
+            template_id: 模板ID
+            
+        Returns:
+            是否删除成功
+        """
+        if template_id in self._builtin_templates:
+            raise ValueError("不能删除预置模板")
+        
+        if template_id not in self._custom_templates:
+            return False
+        
+        del self._custom_templates[template_id]
+        self._save_custom_templates()
+        return True

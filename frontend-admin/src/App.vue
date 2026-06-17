@@ -13,6 +13,13 @@
       </div>
       
       <div class="flex items-center gap-2">
+        <button @click="openSaveModal" class="btn-toolbar flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+          </svg>
+          <span class="text-tiny">保存为模板</span>
+        </button>
+        <div class="w-px h-5 bg-white/20"></div>
         <button @click="validateXml" class="btn-toolbar flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -47,16 +54,38 @@
             Templates
           </div>
           <div class="space-y-1.5">
-            <button
+            <div
               v-for="template in templates"
               :key="template.id"
-              @click="loadTemplate(template.id)"
-              class="template-card"
-              :class="{ 'selected': currentTemplate === template.id }"
+              class="template-card-wrapper"
             >
-              <div class="card-title">{{ template.name }}</div>
-              <div class="card-desc">{{ template.description }}</div>
-            </button>
+              <button
+                @click="loadTemplate(template.id)"
+                class="template-card flex-1"
+                :class="{ 'selected': currentTemplate === template.id }"
+              >
+                <div class="flex items-center gap-1.5">
+                  <div class="card-title">{{ template.name }}</div>
+                  <span 
+                    v-if="template.type === 'custom'" 
+                    class="text-[10px] px-1 py-0.5 rounded bg-accent/15 text-accent font-medium"
+                  >
+                    自定义
+                  </span>
+                </div>
+                <div class="card-desc">{{ template.description }}</div>
+              </button>
+              <button
+                v-if="template.type === 'custom'"
+                @click.stop="deleteTemplate(template.id)"
+                class="template-delete-btn"
+                title="删除模板"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -178,6 +207,60 @@
         {{ toast.message }}
       </div>
     </Transition>
+
+    <!-- Save Template Modal -->
+    <Transition name="modal">
+      <div v-if="saveModal.show" class="fixed inset-0 z-50 flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/40" @click="closeSaveModal"></div>
+        <div class="relative bg-white rounded-lg shadow-xl w-[400px] p-lg fade-in">
+          <div class="flex items-center justify-between mb-md">
+            <h3 class="text-lg font-semibold text-text-primary">保存为模板</h3>
+            <button @click="closeSaveModal" class="text-text-secondary hover:text-text-primary">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="space-y-md">
+            <div>
+              <label class="block text-sm font-medium text-text-primary mb-1">模板名称</label>
+              <input
+                v-model="saveModal.name"
+                type="text"
+                placeholder="请输入模板名称"
+                class="input-field w-full"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-text-primary mb-1">模板分类</label>
+              <input
+                v-model="saveModal.category"
+                type="text"
+                placeholder="自定义"
+                class="input-field w-full"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-text-primary mb-1">模板描述</label>
+              <textarea
+                v-model="saveModal.description"
+                placeholder="请输入模板描述（可选）"
+                class="input-field w-full h-20 resize-none"
+              ></textarea>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 mt-lg">
+            <button @click="closeSaveModal" class="btn-secondary">
+              取消
+            </button>
+            <button @click="confirmSaveTemplate" :disabled="saveModal.saving" class="btn-primary">
+              <span v-if="saveModal.saving">保存中...</span>
+              <span v-else>保存</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -202,6 +285,14 @@ const toast = ref({
   type: 'info'
 })
 
+const saveModal = ref({
+  show: false,
+  name: '',
+  description: '',
+  category: '自定义',
+  saving: false,
+})
+
 // Methods
 const showToast = (message, type = 'info') => {
   toast.value = { show: true, message, type }
@@ -217,11 +308,11 @@ const loadTemplates = async () => {
   } catch (error) {
     console.error('Failed to load templates:', error)
     templates.value = [
-      { id: 'simple-report', name: '简单报告', description: '基础的报告模板' },
-      { id: 'invoice', name: '发票模板', description: '带表格的发票模板' },
-      { id: 'contract', name: '合同模板', description: '标准合同文档模板' },
-      { id: 'resume', name: '简历模板', description: '个人简历模板' },
-      { id: 'blank', name: '空白模板', description: '空白PDF模板' },
+      { id: 'simple-report', name: '简单报告', description: '基础的报告模板', category: '报告', type: 'builtin' },
+      { id: 'invoice', name: '发票模板', description: '带表格的发票模板', category: '商务', type: 'builtin' },
+      { id: 'contract', name: '合同模板', description: '标准合同文档模板', category: '法律', type: 'builtin' },
+      { id: 'resume', name: '简历模板', description: '个人简历模板', category: '个人', type: 'builtin' },
+      { id: 'blank', name: '空白模板', description: '空白PDF模板', category: '基础', type: 'builtin' },
     ]
   }
 }
@@ -320,6 +411,68 @@ const downloadPdf = () => {
 
 const onXmlChange = () => {
   validationStatus.value = ''
+}
+
+const openSaveModal = () => {
+  if (!xmlContent.value.trim()) {
+    showToast('XML 内容为空，无法保存', 'error')
+    return
+  }
+  saveModal.value = {
+    show: true,
+    name: '',
+    description: '',
+    category: '自定义',
+    saving: false,
+  }
+}
+
+const closeSaveModal = () => {
+  saveModal.value.show = false
+}
+
+const confirmSaveTemplate = async () => {
+  if (!saveModal.value.name.trim()) {
+    showToast('请输入模板名称', 'error')
+    return
+  }
+
+  saveModal.value.saving = true
+  try {
+    const result = await api.saveTemplate({
+      name: saveModal.value.name.trim(),
+      description: saveModal.value.description.trim(),
+      category: saveModal.value.category.trim() || '自定义',
+      xml_content: xmlContent.value,
+    })
+    showToast(`模板保存成功: ${result.name}`, 'success')
+    closeSaveModal()
+    await loadTemplates()
+    currentTemplate.value = result.id
+  } catch (error) {
+    console.error('Failed to save template:', error)
+    showToast(error.message || '保存模板失败', 'error')
+  } finally {
+    saveModal.value.saving = false
+  }
+}
+
+const deleteTemplate = async (templateId) => {
+  if (!confirm('确定要删除这个自定义模板吗？')) {
+    return
+  }
+
+  try {
+    await api.deleteTemplate(templateId)
+    showToast('模板删除成功', 'success')
+    if (currentTemplate.value === templateId) {
+      currentTemplate.value = ''
+    }
+    await loadTemplates()
+  } catch (error) {
+    console.error('Failed to delete template:', error)
+    showToast(error.message || '删除模板失败', 'error')
+  }
 }
 
 // Lifecycle

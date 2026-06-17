@@ -99,8 +99,12 @@ body {
 }
 
 /* 模板卡片 */
+.template-card-wrapper {
+  @apply flex items-center gap-1;
+}
+
 .template-card {
-  @apply w-full text-left px-3 py-2.5 bg-white border border-line-indent rounded;
+  @apply flex-1 text-left px-3 py-2.5 bg-white border border-line-indent rounded;
   @apply hover:border-accent hover:bg-accent-bg transition-all cursor-pointer;
 }
 
@@ -114,6 +118,11 @@ body {
 
 .template-card .card-desc {
   @apply text-helper text-text-secondary mt-0.5;
+}
+
+.template-delete-btn {
+  @apply w-7 h-7 flex items-center justify-center rounded text-text-secondary;
+  @apply hover:text-status-error hover:bg-status-error/10 transition-colors flex-shrink-0;
 }
 
 /* PDF 预览区 - 棋盘格背景 */
@@ -186,6 +195,28 @@ body {
 
 .fade-in {
   animation: fadeIn 0.2s ease-out;
+}
+
+/* Modal 过渡 */
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-active .fade-in,
+.modal-leave-active .fade-in {
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.modal-enter-from .fade-in,
+.modal-leave-to .fade-in {
+  transform: scale(0.95);
+  opacity: 0;
 }
 
 /* 验证状态标签 */
